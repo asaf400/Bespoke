@@ -57,6 +57,10 @@
             android:exported="true" />
 
         <receiver
+            android:name=".PlaybackLogReceiver"
+            android:exported="true" />
+
+        <receiver
             android:name=".HookStatusReceiver"
             android:exported="true">
             <intent-filter>

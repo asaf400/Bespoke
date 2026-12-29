@@ -50,7 +50,8 @@ object HandsFreePresses {
         }
         val action = MediaActions.find(keyCode)
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val player = PlaybackApps.fromId(DeviceProfiles.profile(context, address).playerId)
+        val profile = DeviceProfiles.profile(context, address)
+        val player = PlaybackApps.fromId(profile.playerId)?.takeIf { profile.startPlayer }
         val startsPlayback = keyCode == KeyEvent.KEYCODE_MEDIA_PLAY ||
             keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
         if (player != null && startsPlayback && !PlaybackApps.isPlaybackActive(context)) {

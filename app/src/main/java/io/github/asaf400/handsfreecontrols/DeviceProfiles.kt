@@ -29,6 +29,7 @@ object DeviceProfiles {
         val windowMs: Int,
         val debounceMs: Int,
         val passToAndroid: Boolean,
+        val startPlayer: Boolean,
         val playerId: String,
     )
 
@@ -86,6 +87,10 @@ object DeviceProfiles {
 
     fun setPlayer(context: Context, address: String, playerId: String) {
         preferences(context).edit().putString(playerKey(normalize(address)), playerId).commit()
+    }
+
+    fun setStartPlayer(context: Context, address: String, enabled: Boolean) {
+        preferences(context).edit().putBoolean(startPlayerKey(normalize(address)), enabled).commit()
     }
 
     fun publishAll(context: Context) {
@@ -193,6 +198,7 @@ object DeviceProfiles {
             windowMs = values.windowMs,
             debounceMs = values.debounceMs,
             passToAndroid = values.passToAndroid,
+            startPlayer = prefs.getBoolean(startPlayerKey(normalized), true),
             playerId = prefs.getString(playerKey(normalized), "").orEmpty(),
         )
     }
@@ -242,6 +248,8 @@ object DeviceProfiles {
     private fun debounceKey(address: String) = "debounce.$address"
 
     private fun playerKey(address: String) = "player.$address"
+
+    private fun startPlayerKey(address: String) = "start_player.$address"
 
     @Suppress("DEPRECATION")
     private fun preferences(context: Context): SharedPreferences {

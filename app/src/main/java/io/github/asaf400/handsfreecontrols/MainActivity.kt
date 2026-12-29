@@ -29,6 +29,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var playbackSpinner: Spinner
     private var playbackTargets: List<PlaybackApps.Target?> = listOf(null)
     private lateinit var passSwitch: SwitchMaterial
+    private lateinit var startPlayerSwitch: SwitchMaterial
     private lateinit var showLogSwitch: SwitchMaterial
     private var bindingProfile = false
     private var selectedAddress: String? = null
@@ -104,6 +105,13 @@ class MainActivity : AppCompatActivity() {
         passSwitch.setOnCheckedChangeListener { _, isChecked ->
             if (bindingProfile) return@setOnCheckedChangeListener
             selectedAddress?.let { DeviceProfiles.setPassToAndroid(this, it, isChecked) }
+        }
+
+        startPlayerSwitch = findViewById(R.id.switch_start_player)
+        startPlayerSwitch.setOnCheckedChangeListener { _, isChecked ->
+            playbackSpinner.isEnabled = isChecked
+            if (bindingProfile) return@setOnCheckedChangeListener
+            selectedAddress?.let { DeviceProfiles.setStartPlayer(this, it, isChecked) }
         }
 
         setupActionSpinner(R.id.spinner_single, pressCount = 1)
@@ -196,6 +204,8 @@ class MainActivity : AppCompatActivity() {
         selectAction(R.id.spinner_double, profile.doublePress)
         selectAction(R.id.spinner_triple, profile.triple)
         selectPlayback(profile.playerId)
+        startPlayerSwitch.isChecked = profile.startPlayer
+        playbackSpinner.isEnabled = profile.startPlayer
         showTiming(R.id.seek_press_window, R.id.label_press_window, R.string.press_window_label, PressTiming.MIN_WINDOW_MS, profile.windowMs)
         showTiming(R.id.seek_debounce, R.id.label_debounce, R.string.debounce_label, PressTiming.MIN_DEBOUNCE_MS, profile.debounceMs)
         playbackSpinner.post { bindingProfile = false }

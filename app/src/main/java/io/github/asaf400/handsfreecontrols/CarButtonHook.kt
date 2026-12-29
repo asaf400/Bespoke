@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import java.io.File
@@ -19,6 +20,7 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage
 class CarButtonHook : IXposedHookLoadPackage {
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
         if (lpparam.packageName != BLUETOOTH_PACKAGE) return
+        bluetoothClassLoader = lpparam.classLoader
         try {
             val service = XposedHelpers.findClassIfExists(HEADSET_SERVICE, lpparam.classLoader)
             if (service == null) {
@@ -122,11 +124,37 @@ class CarButtonHook : IXposedHookLoadPackage {
                 IntentFilter(DeviceProfiles.ACTION_CHANGED),
                 Context.RECEIVER_EXPORTED
             )
+            context.registerReceiver(
+                playbackReceiver,
+                IntentFilter(PlaybackApps.ACTION_START_PLAYBACK),
+                Context.RECEIVER_EXPORTED
+            )
             receiverRegistered = true
-            XposedBridge.log("$TAG listening for assistant toggle")
+            XposedBridge.log("$TAG listening for assistant toggle and playback requests")
         }
     }
 
+    // Bespoke only decides what a press means. The start sequence runs here because Android can
+    // freeze Bespoke while the music app is still loading.
+    private val playbackReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (Build.VERSION.SDK_INT >= 34 && sentFromPackage != APP_PACKAGE) {
+                XposedBridge.log("$TAG ignored playback request from $sentFromPackage")
+                return
+            }
+            val packageName = intent.getStringExtra(PlaybackApps.EXTRA_PACKAGE)
+                ?.takeIf { it.isNotBlank() }
+                ?: return
+            try {
+                val starter = playbackStarter
+                    ?: PlaybackStarter(applicationContext() ?: context, bluetoothClassLoader)
+                        .also { playbackStarter = it }
+                starter.start(packageName, intent.getStringExtra(PlaybackApps.EXTRA_BROWSER))
+            } catch (t: Throwable) {
+                XposedBridge.log("$TAG playback request failed: $t")
+            }
+        }
+    }
     private val passReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val address = intent.getStringExtra(DeviceProfiles.EXTRA_ADDRESS)?.trim()?.uppercase()
@@ -277,6 +305,9 @@ class CarButtonHook : IXposedHookLoadPackage {
         private const val HEADSET_SYSTEM_INTERFACE = "com.android.bluetooth.hfp.HeadsetSystemInterface"
         private const val APP_PACKAGE = "io.github.asaf400.handsfreecontrols"
         private const val FLAG_INCLUDE_STOPPED_PACKAGES = 0x00000020
+
+        private var bluetoothClassLoader: ClassLoader? = null
+        private var playbackStarter: PlaybackStarter? = null
 
         @Volatile
         private var pendingAddress: String? = null
